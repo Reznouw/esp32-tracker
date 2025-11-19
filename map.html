@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Tracker - Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link rel="stylesheet" 
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+  <style>
+    body, html { height:100%; margin:0; }
+    #map { height:100%; width:100%; }
+    .info {
+      position:absolute;
+      top:10px; left:10px;
+      background:white;
+      padding:8px;
+      border-radius:6px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="map"></div>
+<div class="info" id="info">Cargando...</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+  const map = L.map('map').setView([-12.04, -76.95], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19
+  }).addTo(map);
+
+  let marker = null;
+
+  async function update() {
+    try {
+      const res = await fetch('latest.json?ts=' + Date.now());
+      const j = await res.json();
+
+      if (!j.lat || !j.lon) {
+        info.innerText = "Sin datos";
+        return;
+      }
+
+      const lat = parseFloat(j.lat);
+      const lon = parseFloat(j.lon);
+
+      if (!marker) {
+        marker = L.marker([lat, lon]).addTo(map);
+        map.setView([lat, lon], 16);
+      } else {
+        marker.setLatLng([lat, lon]);
+      }
+
+      info.innerText = `Device: ${j.id} | ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+    } catch(e) {
+      info.innerText = "Error: " + e;
+    }
+  }
+
+  update();
+  setInterval(update, 5000);
+</script>
+
+</body>
+</html>
